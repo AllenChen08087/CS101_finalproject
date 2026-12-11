@@ -72,18 +72,34 @@ class AlienInvasion:
         #cooldown timer
         self.ufo_last_shot_time = 0
 
+        #ship crash explosion setup
+        self.explosion_active = False
+        self.explosion_start_time = 0
+        self.explosion_duration = 700
+
+        self.explosion_image = pygame.image.load('images/explosion.bmp')
+        self.explosion_image = pygame.transform.scale(self.explosion_image, (150, 150))
+        self.explosion_rect = self.explosion_image.get_rect()
+
     def run_game(self):
         """Start the main loop for the game."""
         while True:
             self._check_events()
             
             if self.game_active:
-                self.ships.update() #the group calls update() on each ship
-                self._update_bullets()
-                self._update_aliens()
-                self._update_ufo_bullets()
-                self.ufo.update()
-                self._ufo_fire_bullet()
+                if self.explosion_active:
+                    current_time = pygame.time.get_ticks()
+                    if current_time - self.explosion_start_time >= self.explosion_duration:
+                        self.explosion_active = False
+                        self._ship_hit([self.blue_ship, self.red_ship])
+                else:
+                    self.ships.update() #the group calls update() on each ship
+                    self._update_bullets()
+                    self._update_aliens()
+                    self._update_ufo_bullets()
+                    self.ufo.update()
+                    self._ufo_fire_bullet()
+                    self._check_ship_collision()
 
             self._update_screen()
             self.clock.tick(60)
@@ -205,6 +221,18 @@ class AlienInvasion:
         if collisions:
             self._ship_hit(list(collisions.keys()))
 
+    def _check_ship_collision(self):
+        """Check if the 2 ships collide with each other"""
+        #blue ship is the right one and red is the left one
+        #set explosion_active to true if the ships collide
+        if self.blue_ship.alive() and self.red_ship.alive():
+            if self.red_ship.rect.colliderect(self.blue_ship.rect):
+                self.explosion_active = True
+                self.explosion_start_time = pygame.time.get_ticks()
+
+                self.explosion_rect.center = (((self.red_ship.rect.centerx + self.blue_ship.rect.centerx) / 2),
+                                              self.red_ship.rect.centery)
+
 
     def _reset_round(self):
         """Clear the bullets and aliens, make a new fleet, and move the ships back."""
@@ -213,6 +241,8 @@ class AlienInvasion:
         self.bullets.empty()
         self.aliens.empty()
         self.ufo_bullets.empty()
+        #make sure explosion returns to false after reset
+        self.explosion_active = False
 
         # Create a new fleet and center the ship.
         self._create_fleet()
@@ -352,6 +382,10 @@ class AlienInvasion:
         for bullet in self.ufo_bullets.sprites():
             bullet.draw_ufo_bullet()
 
+        #test1: check if the ships explode, lost life, and the game reset after ship collision
+        if self.explosion_active:
+            self.screen.blit(self.explosion_image, self.explosion_rect)
+
         #end game screen
         #test 5: test if the end game message appears on the screen when the game ends
         #expected result: if the player kills all the aliens, the screen should display YOU WIN
@@ -360,6 +394,8 @@ class AlienInvasion:
         message_rect = message.get_rect()
         message_rect.center = self.screen_rect.center
         self.screen.blit(message, message_rect)
+
+
 
         pygame.display.flip()
 
