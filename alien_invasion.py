@@ -427,6 +427,8 @@ class AlienInvasion:
         for ship in self.ships: #only ships still playing get drawn
             ship.blitme()
             ship.draw_powerup_message()
+            ship.draw_active_powerup()
+
         self._draw_lives()
         self.ufo.blitme()
         self.aliens.draw(self.screen)

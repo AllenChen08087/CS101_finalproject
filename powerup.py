@@ -1,9 +1,6 @@
 import pygame
 import random
 
-import pygame.time
-
-from ship import Ship
 
 
 class PowerUp:

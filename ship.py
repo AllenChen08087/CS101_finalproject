@@ -1,6 +1,9 @@
 import pygame
 from pygame.sprite import Sprite
 
+import powerup
+
+
 #Ship inherits from Sprite so both ships can go in one group and use kill()/alive()
 class Ship(Sprite):
     """A class to manage one player's ship."""
@@ -40,6 +43,11 @@ class Ship(Sprite):
         self.active_powerup = None
         self.powerup_start_time = 0
 
+        self.powerup_images = {
+            "shield": pygame.transform.scale(pygame.image.load("images/shield.bmp"), (50,50)),
+            "double_shot": pygame.transform.scale(pygame.image.load("images/double_shot.bmp"), (50,50)),
+            "speed_boost": pygame.transform.scale(pygame.image.load("images/speed_boost.bmp"), (50,50))
+        }
 
     def center_ship(self):
         """Move the ship back to its own starting spot at the bottom of the screen."""
@@ -110,6 +118,19 @@ class Ship(Sprite):
 
             else:
                 self.powerup_message = ""
+
+    def draw_active_powerup(self):
+
+        if self.active_powerup:
+            powerup_image = self.powerup_images[self.active_powerup]
+
+            powerup_rect = powerup_image.get_rect()
+
+            powerup_rect.centerx = self.rect.centerx
+            powerup_rect.centery = self.rect.centery
+
+            self.screen.blit(powerup_image, powerup_rect)
+
 
     def update(self):
         """Update the ship's position based on movement flags."""
