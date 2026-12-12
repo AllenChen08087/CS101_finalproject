@@ -168,8 +168,22 @@ class AlienInvasion:
         current_time = pygame.time.get_ticks()
 
         if current_time - ship.last_shot_time >= self.settings.bullets_cooldown:
-            new_bullet = Bullet(self, ship)
-            self.bullets.add(new_bullet)
+
+
+            #double_shot powerup implementation
+            #test 19: see if a ship can fire 2 bullets at once after getting double_bullet powerup
+            if ship.active_powerup == "double_shot":
+                new_bullet1 = Bullet(self, ship)
+                new_bullet2 = Bullet(self, ship)
+
+                new_bullet1.rect.x -= 15
+                new_bullet2.rect.x += 15
+                self.bullets.add(new_bullet1, new_bullet2)
+
+            else:
+                new_bullet = Bullet(self, ship)
+                self.bullets.add(new_bullet)
+
             ship.last_shot_time = current_time
 
     def _update_bullets(self):
@@ -233,8 +247,19 @@ class AlienInvasion:
         #test 9: test if only the ship that gets shot loses a life
         #expected result: when a ufo bullet hits one ship, only that ship's counter goes down, the other one stays the same
         collisions = pygame.sprite.groupcollide(self.ships, self.ufo_bullets, False, True)
+
+        #shield powerup implementation
+        #test 20: test if a ship is invincible from ufo bullets
         if collisions:
-            self._ship_hit(list(collisions.keys()))
+            hit_ships = []
+            for ship in collisions:
+                if ship.active_powerup == "shield":
+                    continue
+                hit_ships.append(ship)
+
+            if hit_ships:
+                self._ship_hit(hit_ships)
+
 
     def _check_ship_collision(self):
         """Check if the 2 ships collide with each other"""
@@ -299,6 +324,7 @@ class AlienInvasion:
         self._create_fleet()
         for ship in self.ships:
             ship.center_ship()
+            ship.reset_powerup()
 
         # Pause.
         sleep(0.5)

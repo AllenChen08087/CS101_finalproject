@@ -119,8 +119,10 @@ class Ship(Sprite):
             else:
                 self.powerup_message = ""
 
-    def draw_active_powerup(self):
 
+    #test 17: see if images are attached to the ship after collecting bubbles
+    def draw_active_powerup(self):
+        """Draw power up images"""
         if self.active_powerup:
             powerup_image = self.powerup_images[self.active_powerup]
 
@@ -132,15 +134,30 @@ class Ship(Sprite):
             self.screen.blit(powerup_image, powerup_rect)
 
 
+    def reset_powerup(self):
+        """Remove all power ups"""
+        self.active_powerup = None
+        self.powerup_start_time = 0
+        self.powerup_message = ""
+        self.powerup_message_start_time = 0
+
+
     def update(self):
         """Update the ship's position based on movement flags."""
         self.check_powerup()
 
+        #speed boost power up implementation
+        #test 18: test if the speed of the ship increases after getting the speed_bost powerup
+        current_speed = self.settings.ship_speed
+
+        if self.active_powerup == "speed_boost":
+            current_speed *= 3
+
         # Update the ship's x value, not the rect.
         if self.moving_right and self.rect.right < self.screen_rect.right:
-            self.x += self.settings.ship_speed
+            self.x += current_speed
         if self.moving_left and self.rect.left > 0:
-            self.x -= self.settings.ship_speed
+            self.x -= current_speed
             
         # Update rect object from self.x.
         self.rect.x = self.x
