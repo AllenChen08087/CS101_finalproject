@@ -255,9 +255,21 @@ class AlienInvasion:
             new_bubble = Bubble(self)
             self.bubbles.add(new_bubble)
 
+    def _check_bubble_ship_collision(self):
+        """Check if a ship collects a bubble"""
+
+        # check collision, remove bubbles but not ships when collide
+        collisions = pygame.sprite.groupcollide(self.ships, self.bubbles, False, True)
+        if collisions:
+            self.bubble_spawn_time = pygame.time.get_ticks()
+            self.bubble_cooldown = random.randint(self.settings.bubble_min_cooldown,
+                                                  self.settings.bubble_max_cooldown)
+
     def _update_bubbles(self):
         """Update the positions of the bubble and get rid the of ones that reach the bottom"""
         self.bubbles.update()
+
+        self._check_bubble_ship_collision()
 
         for bubble in self.bubbles.copy():
             if bubble.rect.top >= self.settings.screen_height:
