@@ -13,6 +13,7 @@ from alien import Alien
 from ufo import Ufo
 from ufo_bullet import UfoBullet
 from bubble import Bubble
+from powerup import PowerUp
 
 
 class AlienInvasion:
@@ -261,6 +262,10 @@ class AlienInvasion:
         # check collision, remove bubbles but not ships when collide
         collisions = pygame.sprite.groupcollide(self.ships, self.bubbles, False, True)
         if collisions:
+            for ship in collisions:
+                new_powerup = PowerUp(self, ship)
+                new_powerup.activate()
+
             self.bubble_spawn_time = pygame.time.get_ticks()
             self.bubble_cooldown = random.randint(self.settings.bubble_min_cooldown,
                                                   self.settings.bubble_max_cooldown)
@@ -421,6 +426,7 @@ class AlienInvasion:
             bullet.draw_bullet()
         for ship in self.ships: #only ships still playing get drawn
             ship.blitme()
+            ship.draw_powerup_message()
         self._draw_lives()
         self.ufo.blitme()
         self.aliens.draw(self.screen)

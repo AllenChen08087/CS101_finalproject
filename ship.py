@@ -22,6 +22,7 @@ class Ship(Sprite):
         self.image = pygame.image.load(image_files)
         self.rect = self.image.get_rect()
 
+
         #We move ship to their own starting spot instead of the center
 
         # Movement flags; start with a ship that's not moving.
@@ -30,6 +31,16 @@ class Ship(Sprite):
 
         self.center_ship() #called last since it needs self.rect and starting_x_position
 
+        #powerup setups
+        self.powerup_message = ""
+        self.powerup_message_start_time = 0
+
+
+        self.last_shot_time = 0
+        self.active_powerup = None
+        self.powerup_start_time = 0
+
+
     def center_ship(self):
         """Move the ship back to its own starting spot at the bottom of the screen."""
         #midbottom is the middle of the bottom edge of the rect
@@ -37,8 +48,73 @@ class Ship(Sprite):
         #rect can only hold whole numbers but ship_speed is 1.5, so the exact position is kept as a float
         self.x = float(self.rect.x)
 
+    def activate_powerup(self, powerup_type):
+        "Active powerup for the ship"
+        self.active_powerup = powerup_type
+        self.powerup_start_time = pygame.time.get_ticks()
+
+        #show message
+        self.show_powerup_message(powerup_type)
+
+    def check_powerup(self):
+        """check if powerup has expired"""
+        if self.active_powerup:
+            current_time = pygame.time.get_ticks()
+
+            if current_time - self.powerup_start_time >= self.settings.powerup_duration:
+                self.active_powerup = None
+                self.powerup_start_time = 0
+
+    def show_powerup_message(self, powerup_type):
+        """Show a message when a ship collects a powerup"""
+        if powerup_type == "shield":
+            self.powerup_message = "SHIELD"
+        elif powerup_type == "double_shot":
+            self.powerup_message = "DOUBLE SHOT"
+        elif powerup_type == "speed_boost":
+            self.powerup_message = "SPEED BOOST"
+
+        self.powerup_message_start_time = pygame.time.get_ticks()
+
+
+    #test 16: see if a power up message pops up after player collects a bubble
+    def draw_powerup_message(self):
+        """Draw powerup message above the ship"""
+        if self.powerup_message:
+            current_time = pygame.time.get_ticks()
+
+            if current_time - self.powerup_message_start_time < self.settings.powerup_message_duration:
+                font = pygame.font.Font("fonts/DotGothic16-Regular.ttf", 30)
+
+                #change color based on the powerup
+                if self.powerup_message == "SHIELD":
+                    color = (50, 50, 250)
+
+                elif self.powerup_message == "DOUBLE SHOT":
+                    color = (255, 120, 180)
+
+                elif self.powerup_message == "SPEED BOOST":
+                    color = (255, 100, 80)
+
+                #position the powerup
+                message_image = font.render(self.powerup_message, True, color)
+                message_rect = message_image.get_rect()
+                message_rect.center = self.rect.center
+
+                rotated_image = pygame.transform.rotate(message_image, -25)
+
+                message_rect = rotated_image.get_rect()
+                message_rect.midbottom = (self.rect.right + 15, self.rect.top+20)
+
+                self.screen.blit(rotated_image, message_rect)
+
+            else:
+                self.powerup_message = ""
+
     def update(self):
         """Update the ship's position based on movement flags."""
+        self.check_powerup()
+
         # Update the ship's x value, not the rect.
         if self.moving_right and self.rect.right < self.screen_rect.right:
             self.x += self.settings.ship_speed

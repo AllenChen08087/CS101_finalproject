@@ -41,3 +41,7 @@ class Settings:
         self.bubble_min_cooldown = 2000
         self.bubble_max_cooldown = 5000
 
+
+        #powerup settings
+        self.powerup_duration = 5000
+        self.powerup_message_duration = 1500
