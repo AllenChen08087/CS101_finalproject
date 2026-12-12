@@ -5,6 +5,8 @@ from time import sleep
 import pygame
 import random
 
+from boss import Boss
+from boss_bullet import BossBullet
 from settings import Settings
 from game_stats import GameStats
 from ship import Ship
@@ -62,6 +64,12 @@ class AlienInvasion:
         self.ufo_bullets = pygame.sprite.Group()
         self.ufo = Ufo(self)
 
+        #boss fight setup
+        #"if self.boss" is only true during the boss fight
+        self.boss = None
+        self.boss_bullets = pygame.sprite.Group()
+        self.boss_last_shot_time = 0
+
         self._create_fleet()
 
         # Start Alien Invasion in an active state.
@@ -108,10 +116,14 @@ class AlienInvasion:
                 else:
                     self.ships.update() #the group calls update() on each ship
                     self._update_bullets()
-                    self._update_aliens()
-                    self._update_ufo_bullets()
-                    self.ufo.update()
-                    self._ufo_fire_bullet()
+                    #the boss replaces the aliens and the ufo during the boss fight
+                    if self.boss:
+                        self._update_boss()
+                    else:
+                        self._update_aliens()
+                        self._update_ufo_bullets()
+                        self.ufo.update()
+                        self._ufo_fire_bullet()
                     self._check_ship_collision()
                     self._create_bubble()
                     self._update_bubbles()
@@ -196,7 +208,11 @@ class AlienInvasion:
             if bullet.rect.bottom <= 0:
                 self.bullets.remove(bullet)
 
-        self._check_bullet_alien_collisions()
+        #the bullets hit the boss instead of the aliens during the boss fight
+        if self.boss:
+            self._check_bullet_boss_collisions()
+        else:
+            self._check_bullet_alien_collisions()
 
     def _ufo_fire_bullet(self):
         """Create a new ufo bullet and add it to the bullets group."""
@@ -232,12 +248,10 @@ class AlienInvasion:
         collisions = pygame.sprite.groupcollide(
                 self.bullets, self.aliens, True, True)
 
-        if not self.aliens:
-            # Destroy existing bullets and print end game message.
-            self.bullets.empty()
-            self._create_fleet()
-            self.game_active = False
-            self.end_message = "YOU WIN"
+        #start the boss fight once all the aliens are gone
+        #check self.boss too, so only one boss gets created
+        if not self.aliens and not self.boss:
+            self._start_boss_fight()
 
     def _check_ufo_bullet_ship_collisions(self):
         """Respond to collisions between the ufo bullet and the ships"""
@@ -317,11 +331,14 @@ class AlienInvasion:
         self.bullets.empty()
         self.aliens.empty()
         self.ufo_bullets.empty()
+        self.boss_bullets.empty()
         #make sure explosion returns to false after reset
         self.explosion_active = False
 
         # Create a new fleet and center the ship.
-        self._create_fleet()
+        #no new fleet during the boss fight, or the aliens would come back
+        if not self.boss:
+            self._create_fleet()
         for ship in self.ships:
             ship.center_ship()
             ship.reset_powerup()
@@ -456,8 +473,16 @@ class AlienInvasion:
             ship.draw_active_powerup()
 
         self._draw_lives()
-        self.ufo.blitme()
-        self.aliens.draw(self.screen)
+        #draw the boss instead of the ufo and aliens during the boss fight
+        if self.boss:
+            if self.boss.health > 0: #only draw the boss if it's still alive
+                self.boss.blitme()
+            for bullet in self.boss_bullets.sprites():
+                bullet.draw_boss_bullet()
+            self._draw_boss_health()
+        else:
+            self.ufo.blitme()
+            self.aliens.draw(self.screen)
 
         for bullet in self.ufo_bullets.sprites():
             bullet.draw_ufo_bullet()
@@ -468,7 +493,7 @@ class AlienInvasion:
 
         #end game screen
         #test 5: test if the end game message appears on the screen when the game ends
-        #expected result: if the player kills all the aliens, the screen should display YOU WIN
+        #expected result: if the player kills the boss, the screen should display YOU WIN
         #                 if the player loses all the lives, the screen should display GAME OVER
         message = self.font.render(self.end_message, True, (0,0,0))
         message_rect = message.get_rect()
@@ -479,6 +504,117 @@ class AlienInvasion:
         self.bubbles.draw(self.screen)
 
         pygame.display.flip()
+
+    def _start_boss_fight(self):
+        """Clear the bullets and create the boss."""
+        #test 22: test if the boss appears after all the aliens are killed
+        #expected result: the ufo and its bullets disappear, and the boss and its health bar appear at the top of the screen
+        # Get rid of any remaining bullets.
+        self.bullets.empty()
+        self.ufo_bullets.empty()
+
+        self.boss = Boss(self)
+
+        #start the cooldown now so the boss doesn't fire right away
+        self.boss_last_shot_time = pygame.time.get_ticks()
+
+    def _update_boss(self):
+        """Update the positions of the boss and its bullets and get rid of the ones that reach the bottom"""
+        if self.boss.health <= 0:
+            return #the boss died, so skip the update this frame
+
+        self.boss.update()
+        self._boss_fire_bullet()
+
+        # Update bullet positions.
+        self.boss_bullets.update()
+
+        # Get rid of bullets that have disappeared.
+        for bullet in self.boss_bullets.copy():
+            if bullet.rect.top >= self.settings.screen_height:
+                self.boss_bullets.remove(bullet)
+
+        self._check_boss_bullet_ship_collisions()
+
+    def _boss_fire_bullet(self):
+        """Create a new boss bullet and add it to the bullets group."""
+        #test 23: test if the boss fires a bullet every while based on the cooldown indicated in the setting
+        #expected result: the boss fires a purple bullet that goes down the screen
+        #                 and disappears once hitting the bottom of the screen
+        current_time = pygame.time.get_ticks()
+
+        if current_time - self.boss_last_shot_time >= self.settings.boss_bullets_cooldown:
+            new_bullet = BossBullet(self)
+            self.boss_bullets.add(new_bullet)
+            self.boss_last_shot_time = current_time
+
+    def _check_boss_bullet_ship_collisions(self):
+        """Respond to collisions between the boss bullets and the ships"""
+        #same as the ufo bullets, the keys of the dictionary are the ships that got hit
+        #test 24: test if only the ship that gets shot by the boss loses a life
+        #expected result: when a boss bullet hits one ship, only that ship's counter goes down, the other one stays the same,
+        #                 and the boss's health doesn't reset
+        collisions = pygame.sprite.groupcollide(self.ships, self.boss_bullets, False, True)
+
+        #ships with a shield don't get hit
+        hit_ships = []
+        for ship in collisions:
+            if ship.active_powerup != "shield":
+                hit_ships.append(ship)
+
+        if hit_ships:
+            self._ship_hit(hit_ships)
+
+    def _check_bullet_boss_collisions(self):
+        """Respond to bullet-boss collisions."""
+        #spritecollide checks the boss against every bullet
+        #True = delete the bullet that hit
+        #it returns a list of the bullets that hit, so the length is how much health the boss loses
+        #test 25: test if the boss loses health when it gets shot
+        #expected result: the bullet disappears when hitting the boss, and the boss's health goes down by one for each bullet
+        hits = pygame.sprite.spritecollide(self.boss, self.bullets, True)
+        self.boss.health -= len(hits)
+
+        #test 26: test if the game ends once the boss runs out of health
+        #expected result: the boss disappears, the health bar is empty, and the screen should display YOU WIN
+        if self.boss.health <= 0:
+            self.boss.health = 0 #double_shot can make it go below 0
+            # Destroy existing bullets and print end game message.
+            self.bullets.empty()
+            self.boss_bullets.empty()
+            self.game_active = False
+            self.end_message = "YOU WIN"
+
+    def _draw_boss_health(self):
+        """Show the boss's health bar and health counter at the top of the screen."""
+        #test 27: test if the boss's health bar and counter show up and update
+        #expected result: a full red bar and "30/30" at the top of the screen,
+        #                 the red part gets shorter and the number goes down when the boss gets hit
+        bar_width = 400
+        bar_height = 20
+
+        #Whole bar, top center.
+        bar_rect = pygame.Rect(0, 0, bar_width, bar_height)
+        bar_rect.midtop = (self.screen_rect.centerx, 20)
+
+        #Red part, its width is based on how much health is left.
+        #15/30 health is 0.5, so the red part would be half of the bar
+        health_fraction = self.boss.health / self.settings.boss_health
+        health_rect = bar_rect.copy()
+        health_rect.width = int(bar_width * health_fraction)
+
+        #draw the gray background first, then the red part, then the black outline on top
+        #the 2 means only draw an outline that is 2 pixels thick
+        pygame.draw.rect(self.screen, (180, 180, 180), bar_rect)
+        pygame.draw.rect(self.screen, (200, 30, 30), health_rect)
+        pygame.draw.rect(self.screen, (0, 0, 0), bar_rect, 2)
+
+        #Health counter, right of the bar.
+        health_text = f"{self.boss.health}/{self.settings.boss_health}"
+        text_image = self.lives_font.render(health_text, True, (0, 0, 0))
+        text_rect = text_image.get_rect()
+        text_rect.midleft = (bar_rect.right + 10, bar_rect.centery)
+        self.screen.blit(text_image, text_rect)
 
 
 if __name__ == '__main__':

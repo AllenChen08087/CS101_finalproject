@@ -45,3 +45,17 @@ class Settings:
         #powerup settings
         self.powerup_duration = 5000
         self.powerup_message_duration = 1500
+
+        #boss settings
+        self.boss_health = 30
+        self.boss_min_speed = 2
+        self.boss_max_speed = 6
+        self.boss_min_move_time = 500
+        self.boss_max_move_time = 1500
+
+        #boss bullet settings
+        self.boss_bullet_speed = 6
+        self.boss_bullet_width = 14
+        self.boss_bullet_height = 22
+        self.boss_bullet_color = (150, 0, 200)
+        self.boss_bullets_cooldown = 600
