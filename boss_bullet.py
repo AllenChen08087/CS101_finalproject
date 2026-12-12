@@ -11,7 +11,7 @@ class BossBullet(Sprite):
         self.settings = ai_game.settings
         self.color = self.settings.boss_bullet_color
 
-        # Create a bullet rect at (0, 0) and then set correct dimension.
+        # Create a bullet rect at (0, 0) with the correct dimensions.
         self.rect = pygame.Rect(0, 0, self.settings.boss_bullet_width,
             self.settings.boss_bullet_height)
         #start at the bottom middle of the boss
