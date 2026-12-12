@@ -35,3 +35,9 @@ class Settings:
         self.ufo_bullet_height = 15
         self.ufo_bullet_color = (255, 60, 60)
         self.ufo_bullets_cooldown = 800
+
+        #powerup bubble settings
+        self.bubble_speed = 5
+        self.bubble_min_cooldown = 2000
+        self.bubble_max_cooldown = 5000
+

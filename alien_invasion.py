@@ -1,7 +1,9 @@
+import random
 import sys
 from time import sleep
 
 import pygame
+import random
 
 from settings import Settings
 from game_stats import GameStats
@@ -10,6 +12,7 @@ from bullet import Bullet
 from alien import Alien
 from ufo import Ufo
 from ufo_bullet import UfoBullet
+from bubble import Bubble
 
 
 class AlienInvasion:
@@ -81,12 +84,21 @@ class AlienInvasion:
         self.explosion_image = pygame.transform.scale(self.explosion_image, (150, 150))
         self.explosion_rect = self.explosion_image.get_rect()
 
+        #powerup bubble setup
+        self.bubbles = pygame.sprite.Group()
+        self.bubble_spawn_time = pygame.time.get_ticks()
+        self.bubble_cooldown = random.randint(self.settings.bubble_min_cooldown, self.settings.bubble_max_cooldown)
+
+
+
+
     def run_game(self):
         """Start the main loop for the game."""
         while True:
             self._check_events()
             
             if self.game_active:
+                #check if explosion is active
                 if self.explosion_active:
                     current_time = pygame.time.get_ticks()
                     if current_time - self.explosion_start_time >= self.explosion_duration:
@@ -100,6 +112,8 @@ class AlienInvasion:
                     self.ufo.update()
                     self._ufo_fire_bullet()
                     self._check_ship_collision()
+                    self._create_bubble()
+                    self._update_bubbles()
 
             self._update_screen()
             self.clock.tick(60)
@@ -229,10 +243,30 @@ class AlienInvasion:
             if self.red_ship.rect.colliderect(self.blue_ship.rect):
                 self.explosion_active = True
                 self.explosion_start_time = pygame.time.get_ticks()
-
+                #explosion image at the middle of the collision
                 self.explosion_rect.center = (((self.red_ship.rect.centerx + self.blue_ship.rect.centerx) / 2),
                                               self.red_ship.rect.centery)
 
+    def _create_bubble(self):
+        """create a bubble after random cooldown time"""
+        current_time = pygame.time.get_ticks()
+
+        if (not self.bubbles and current_time - self.bubble_spawn_time >= self.bubble_cooldown):
+            new_bubble = Bubble(self)
+            self.bubbles.add(new_bubble)
+
+    def _update_bubbles(self):
+        """Update the positions of the bubble and get rid the of ones that reach the bottom"""
+        self.bubbles.update()
+
+        for bubble in self.bubbles.copy():
+            if bubble.rect.top >= self.settings.screen_height:
+                self.bubbles.remove(bubble)
+
+                #start new cooldown
+                self.bubble_spawn_time = pygame.time.get_ticks()
+                self.bubble_cooldown = random.randint(self.settings.bubble_min_cooldown,
+                                                      self.settings.bubble_max_cooldown)
 
     def _reset_round(self):
         """Clear the bullets and aliens, make a new fleet, and move the ships back."""
@@ -382,7 +416,7 @@ class AlienInvasion:
         for bullet in self.ufo_bullets.sprites():
             bullet.draw_ufo_bullet()
 
-        #test1: check if the ships explode, lost life, and the game reset after ship collision
+        #test 14: check if the ships explode, lost life, and the game reset after ship collision
         if self.explosion_active:
             self.screen.blit(self.explosion_image, self.explosion_rect)
 
@@ -395,7 +429,8 @@ class AlienInvasion:
         message_rect.center = self.screen_rect.center
         self.screen.blit(message, message_rect)
 
-
+        #test 15: see if bubbles drop over a random period of time, then disappear once reaching the bottom
+        self.bubbles.draw(self.screen)
 
         pygame.display.flip()
 
